@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Glass Analysis</title>
+<style>
+body { margin: 0; background: #111; color: #0f0; font: 11px monospace; padding: 10px; }
+h3 { color: #fff; font-size: 14px; margin: 5px 0; }
+canvas { border: 1px solid #333; margin: 5px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
+.box { background: #222; padding: 8px; border-radius: 4px; margin: 5px 0; }
+</style>
+</head>
+<body>
+<h3>Glass Effect Analysis</h3>
+<div class="row">
+  <div>
+    <div class="box">Reference Image</div>
+    <canvas id="ref" width="694" height="594"></canvas>
+  </div>
+  <div>
+    <div class="box">Current Screenshot</div>
+    <canvas id="cur" width="1280" height="633"></canvas>
+  </div>
+</div>
+<div id="output" class="box"></div>
+<script>
+var out = '';
+function id(el) { return document.getElementById(el); }
+
+// Load reference image
+var refImg = new Image();
+refImg.onload = function() {
+  var ctx = id('ref').getContext('2d');
+  ctx.drawImage(refImg, 0, 0);
+  analyzeRef();
+};
+refImg.src = '/sonoma-wallpaper.jpg';
+
+// Load current screenshot
+var curImg = new Image();
+curImg.onload = function() {
+  var ctx = id('cur').getContext('2d');
+  ctx.drawImage(curImg, 0, 0);
+  analyzeCur();
+};
+curImg.src = '/screenshot.png';
+
+function analyzeRef() {
+  var ctx = id('ref').getContext('2d');
+  var d = ctx.getImageData(0, 0, 694, 594).data;
+  out += '=== REFERENCE IMAGE (694x594) ===\n';
+  var pts = [[0,0],[347,0],[693,0],[0,297],[347,297],[693,297],[0,593],[347,593],[693,593]];
+  pts.forEach(function(p) {
+    var i = (p[1]*694+p[0])*4;
+    out += '(' + p[0] + ',' + p[1] + '): rgb(' + d[i] + ',' + d[i+1] + ',' + d[i+2] + ')\n';
+  });
+  id('output').textContent = out;
+}
+
+function analyzeCur() {
+  var ctx = id('cur').getContext('2d');
+  var d = ctx.getImageData(0, 0, 1280, 633).data;
+  out += '\n=== CURRENT SCREENSHOT (1280x633) ===\n';
+  
+  // Count unique colors
+  var colorCount = {};
+  for (var i = 0; i < d.length; i += 4) {
+    var key = d[i] + ',' + d[i+1] + ',' + d[i+2];
+    colorCount[key] = (colorCount[key] || 0) + 1;
+  }
+  
+  // Sort by frequency
+  var sorted = Object.entries(colorCount).sort(function(a,b) { return b[1]-a[1]; });
+  out += 'Top 10 colors by frequency:\n';
+  sorted.slice(0,10).forEach(function(c) {
+    var pct = ((c[1] / (1280*633)) * 100).toFixed(1);
+    out += '  rgb(' + c[0] + '): ' + pct + '%\n';
+  });
+  
+  // Sample specific regions where glass should be
+  out += '\nGlass element regions:\n';
+  // Center area
+  var cy = 316, cx = 640;
+  var ci = (cy*1280+cx)*4;
+  out += '  Center (640,316): rgb(' + d[ci] + ',' + d[ci+1] + ',' + d[ci+2] + ')\n';
+  
+  // Look for non-dark pixels (glass elements should be lighter)
+  var lightPixels = 0;
+  for (var y = 0; y < 633; y++) {
+    for (var x = 0; x < 1280; x++) {
+      var i = (y*1280+x)*4;
+      var brightness = (d[i] + d[i+1] + d[i+2]) / 3;
+      if (brightness > 100) lightPixels++;
+    }
+  }
+  out += '  Bright pixels (>100): ' + lightPixels + ' (' + ((lightPixels/(1280*633))*100).toFixed(1) + '%)\n';
+  
+  id('output').textContent = out;
+}
+</script>
+</body>
+</html>

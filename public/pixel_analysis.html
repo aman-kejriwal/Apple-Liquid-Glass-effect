@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html><head><title>Pixel Analysis</title></head>
+<body style="margin:0;background:#111;color:#0f0;font:11px monospace;padding:10px;white-space:pre" id="out"></body>
+<script>
+var img = new Image();
+img.onload = function() {
+  var c = document.createElement('canvas');
+  c.width = img.width; c.height = img.height;
+  var ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  var d = ctx.getImageData(0, 0, c.width, c.height).data;
+  var w = c.width, h = c.height;
+  var out = 'Image: ' + w + 'x' + h + '\n\n';
+  
+  // Count all colors
+  var cc = {};
+  for (var i = 0; i < d.length; i += 4) {
+    var k = d[i]+','+d[i+1]+','+d[i+2];
+    cc[k] = (cc[k]||0)+1;
+  }
+  var sorted = Object.entries(cc).sort(function(a,b){return b[1]-a[1];});
+  out += 'Top 20 colors:\n';
+  sorted.slice(0,20).forEach(function(c) {
+    out += '  rgb('+c[0]+'): '+((c[1]/(w*h))*100).toFixed(1)+'%\n';
+  });
+  
+  // Sample grid
+  out += '\nGrid (8x6):\n';
+  for (var y = 0; y < h; y += Math.floor(h/6)) {
+    var line = '';
+    for (var x = 0; x < w; x += Math.floor(w/8)) {
+      var i = (y*w+x)*4;
+      line += '('+d[i]+','+d[i+1]+','+d[i+2]+') ';
+    }
+    out += line + '\n';
+  }
+  
+  document.getElementById('out').textContent = out;
+};
+img.src = '/browser_capture.png';
+</script>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html><head><title>Compare</title>
+<style>
+body{margin:0;background:#111;color:#fff;font:14px sans-serif;padding:20px}
+.row{display:flex;gap:20px;flex-wrap:wrap}
+.box{background:#222;padding:10px;border-radius:8px}
+.box h3{margin:0 0 10px;font-size:14px;color:#aaa}
+canvas{border:1px solid #444;max-width:100%}
+</style></head><body>
+<h2 style="margin:0 0 20px">Glass Effect Comparison</h2>
+<div class="row">
+  <div class="box">
+    <h3>Reference (image.png)</h3>
+    <canvas id="ref"></canvas>
+  </div>
+  <div class="box">
+    <h3>Current Screenshot</h3>
+    <canvas id="cur"></canvas>
+  </div>
+</div>
+<div id="analysis" style="margin-top:20px;background:#222;padding:15px;border-radius:8px;white-space:pre;font:12px monospace;color:#0f0"></div>
+<script>
+var analysis = document.getElementById('analysis');
+var out = '';
+
+// Load reference
+var refImg = new Image();
+refImg.onload = function() {
+  var c = document.getElementById('ref');
+  c.width = refImg.width; c.height = refImg.height;
+  c.getContext('2d').drawImage(refImg, 0, 0);
+  
+  // Analyze reference
+  var d = c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+  var w = c.width, h = c.height;
+  out += '=== REFERENCE (' + w + 'x' + h + ') ===\n';
+  var pts = [[0,0],[Math.floor(w/2),0],[w-1,0],[0,Math.floor(h/2)],[Math.floor(w/2),Math.floor(h/2)],[w-1,Math.floor(h/2)],[0,h-1],[Math.floor(w/2),h-1],[w-1,h-1]];
+  pts.forEach(function(p) {
+    var i = (p[1]*w+p[0])*4;
+    out += '(' + p[0] + ',' + p[1] + '): rgb(' + d[i] + ',' + d[i+1] + ',' + d[i+2] + ')\n';
+  });
+  analysis.textContent = out;
+};
+refImg.src = '/sonoma-wallpaper.jpg';
+
+// Load screenshot
+var curImg = new Image();
+curImg.onload = function() {
+  var c = document.getElementById('cur');
+  c.width = curImg.width; c.height = curImg.height;
+  c.getContext('2d').drawImage(curImg, 0, 0);
+  
+  var d = c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+  var w = c.width, h = c.height;
+  out += '\n=== SCREENSHOT (' + w + 'x' + h + ') ===\n';
+  
+  // Count colors
+  var cc = {};
+  for (var i = 0; i < d.length; i += 4) {
+    var k = d[i]+','+d[i+1]+','+d[i+2];
+    cc[k] = (cc[k]||0)+1;
+  }
+  var sorted = Object.entries(cc).sort(function(a,b){return b[1]-a[1];});
+  out += 'Top 15 colors:\n';
+  sorted.slice(0,15).forEach(function(c) {
+    out += '  rgb('+c[0]+'): '+((c[1]/(w*h))*100).toFixed(1)+'%\n';
+  });
+  
+  // Sample center region
+  out += '\nCenter region samples:\n';
+  var cy = Math.floor(h/2), cx = Math.floor(w/2);
+  for (var y = cy-100; y <= cy+100; y += 50) {
+    var line = '  y=' + y + ': ';
+    for (var x = cx-200; x <= cx+200; x += 100) {
+      if (x >= 0 && x < w && y >= 0 && y < h) {
+        var i = (y*w+x)*4;
+        line += '('+d[i]+','+d[i+1]+','+d[i]+') ';
+      }
+    }
+    out += line + '\n';
+  }
+  
+  analysis.textContent = out;
+};
+curImg.src = '/screenshot_latest.png';
+</script>
+</body></html>

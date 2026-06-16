@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html><head><title>Final Analysis</title></head>
+<body style="margin:0;background:#111;color:#0f0;font:11px monospace;padding:10px;white-space:pre" id="out"></body>
+<script>
+var img = new Image();
+img.onload = function() {
+  var c = document.createElement('canvas');
+  c.width = img.width; c.height = img.height;
+  var ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  var d = ctx.getImageData(0, 0, c.width, c.height).data;
+  var w = c.width, h = c.height;
+  var out = 'Screenshot: ' + w + 'x' + h + '\n\n';
+  
+  // Count colors
+  var cc = {};
+  for (var i = 0; i < d.length; i += 4) {
+    var k = d[i]+','+d[i+1]+','+d[i+2];
+    cc[k] = (cc[k]||0)+1;
+  }
+  var sorted = Object.entries(cc).sort(function(a,b){return b[1]-a[1];});
+  out += 'Top 15 colors:\n';
+  sorted.slice(0,15).forEach(function(c) {
+    out += '  rgb('+c[0]+'): '+((c[1]/(w*h))*100).toFixed(1)+'%\n';
+  });
+  
+  // Sample grid focusing on center area where glass should be
+  out += '\nCenter region (where glass elements are):\n';
+  var cx = Math.floor(w/2), cy = Math.floor(h/2);
+  for (var y = cy-150; y <= cy+150; y += 30) {
+    var line = 'y='+y+': ';
+    for (var x = cx-300; x <= cx+300; x += 75) {
+      if (x >= 0 && x < w && y >= 0 && y < h) {
+        var i = (y*w+x)*4;
+        var brightness = Math.round((d[i]+d[i+1]+d[i+2])/3);
+        line += brightness + ' ';
+      }
+    }
+    out += line + '\n';
+  }
+  
+  document.getElementById('out').textContent = out;
+};
+img.src = '/final_screenshot.png';
+</script>
+</html>
